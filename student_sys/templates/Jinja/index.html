@@ -1,0 +1,303 @@
+{% extends "Jinja/base.html" %}
+
+{% block content %}
+    <!-- 新增学生表单 -->
+    <div class="form-card">
+        <h2>添加新学生</h2>
+        <form id="addStudentForm">
+            <div class="form-group">
+                <label for="name">姓名：</label>
+                <input type="text" id="name" required placeholder="请输入姓名">
+            </div>
+            <div class="form-group">
+                <label for="age">年龄：</label>
+                <input type="number" id="age" required placeholder="请输入年龄">
+            </div>
+            <div class="form-group">
+                <label for="gender">性别：</label>
+                <select id="gender" required>
+                    <option value="">请选择</option>
+                    <option value="男">男</option>
+                    <option value="女">女</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="major">专业：</label>
+                <input type="text" id="major" required placeholder="请输入专业">
+            </div>
+            <button type="submit" class="btn btn-primary">添加学生</button>
+        </form>
+    </div>
+
+    <!-- 学生列表 -->
+    <div class="table-card">
+        <h2>学生列表</h2>
+        <table id="studentTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>姓名</th>
+                    <th>年龄</th>
+                    <th>性别</th>
+                    <th>专业</th>
+                    <th>创建时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="studentList">
+                <!-- 初始占位（JS会动态替换） -->
+                <tr class="empty-row">
+                    <td colspan="7">暂无学生数据，请添加</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+{% endblock %}
+
+{% block modals %}
+    <!-- 编辑学生弹窗（默认隐藏） -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>编辑学生信息</h2>
+            <form id="editStudentForm">
+                <input type="hidden" id="editId">
+                <div class="form-group">
+                    <label for="editName">姓名：</label>
+                    <input type="text" id="editName" required placeholder="请输入姓名">
+                </div>
+                <div class="form-group">
+                    <label for="editAge">年龄：</label>
+                    <input type="number" id="editAge" required placeholder="请输入年龄">
+                </div>
+                <div class="form-group">
+                    <label for="editGender">性别：</label>
+                    <select id="editGender" required>
+                        <option value="">请选择</option>
+                        <option value="男">男</option>
+                        <option value="女">女</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="editMajor">专业：</label>
+                    <input type="text" id="editMajor" required placeholder="请输入专业">
+                </div>
+                <button type="submit" class="btn btn-primary">保存修改</button>
+            </form>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script>
+        // 全局变量：当前编辑的学生ID
+        let currentEditId = null;
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStudents(); // 加载学生列表
+            bindAddForm();  // 绑定添加表单事件
+            bindEditForm(); // 绑定编辑表单事件
+            bindModalClose(); // 绑定弹窗关闭事件
+        });
+
+        // 1. 加载所有学生
+        function loadStudents() {
+            fetch('{{ url_for("student.get_all_students") }}')
+                .then(response => response.json())
+                .then(data => {
+                    const studentList = document.getElementById('studentList');
+                    studentList.innerHTML = '';
+
+                    if (data.code === 200 && data.data.length > 0) {
+                        data.data.forEach(student => {
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = `
+                                <td>${student.id}</td>
+                                <td>${student.name}</td>
+                                <td>${student.age}</td>
+                                <td>${student.gender}</td>
+                                <td>${student.major}</td>
+                                <td>${student.create_time}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-edit" data-id="${student.id}">编辑</button>
+                                    <button class="btn btn-sm btn-delete" data-id="${student.id}">删除</button>
+                                </td>
+                            `;
+                            studentList.appendChild(tr);
+                        });
+
+                        // 绑定编辑/删除按钮事件
+                        bindEditButtons();
+                        bindDeleteButtons();
+                    } else {
+                        studentList.innerHTML = '<tr class="empty-row"><td colspan="7">暂无学生数据，请添加</td></tr>';
+                    }
+                })
+                .catch(error => {
+                    alert('加载学生数据失败：' + error.message);
+                });
+        }
+
+        // 2. 绑定添加学生表单
+        function bindAddForm() {
+            const form = document.getElementById('addStudentForm');
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                const studentData = {
+                    name: document.getElementById('name').value,
+                    age: parseInt(document.getElementById('age').value),
+                    gender: document.getElementById('gender').value,
+                    major: document.getElementById('major').value
+                };
+
+                fetch('{{ url_for("student.get_all_students") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(studentData)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.code === 201) {
+                        alert('添加成功！');
+                        form.reset(); // 重置表单
+                        loadStudents(); // 重新加载列表
+                    } else {
+                        alert('添加失败：' + (data.msg || '未知错误'));
+                    }
+                })
+                .catch(error => {
+                    alert('添加学生失败：' + error.message);
+                });
+            });
+        }
+
+        // 3. 绑定编辑按钮
+        function bindEditButtons() {
+            const editButtons = document.querySelectorAll('.btn-edit');
+            editButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const studentId = this.getAttribute('data-id');
+                    currentEditId = studentId;
+
+                    // 获取学生详情
+                    fetch(`{{ url_for("student.get_student", student_id=0) }}`.replace('0', studentId))
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.code === 200) {
+                                const student = data.data;
+                                // 填充编辑表单
+                                document.getElementById('editId').value = student.id;
+                                document.getElementById('editName').value = student.name;
+                                document.getElementById('editAge').value = student.age;
+                                document.getElementById('editGender').value = student.gender;
+                                document.getElementById('editMajor').value = student.major;
+
+                                // 显示编辑弹窗
+                                document.getElementById('editModal').style.display = 'block';
+                            } else {
+                                alert('获取学生信息失败：' + data.msg);
+                            }
+                        })
+                        .catch(error => {
+                            alert('获取学生信息失败：' + error.message);
+                        });
+                });
+            });
+        }
+
+        // 4. 绑定编辑表单提交
+        function bindEditForm() {
+            const form = document.getElementById('editStudentForm');
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                if (!currentEditId) {
+                    alert('未选择要编辑的学生');
+                    return;
+                }
+
+                const studentData = {
+                    name: document.getElementById('editName').value,
+                    age: parseInt(document.getElementById('editAge').value),
+                    gender: document.getElementById('editGender').value,
+                    major: document.getElementById('editMajor').value
+                };
+
+                fetch(`{{ url_for("student.update_student", student_id=0) }}`.replace('0', currentEditId), {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(studentData)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.code === 200) {
+                        alert('修改成功！');
+                        // 关闭弹窗
+                        document.getElementById('editModal').style.display = 'none';
+                        loadStudents(); // 重新加载列表
+                    } else {
+                        alert('修改失败：' + (data.msg || '未知错误'));
+                    }
+                })
+                .catch(error => {
+                    alert('修改学生失败：' + error.message);
+                });
+            });
+        }
+
+        // 5. 绑定删除按钮
+        function bindDeleteButtons() {
+            const deleteButtons = document.querySelectorAll('.btn-delete');
+            deleteButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const studentId = this.getAttribute('data-id');
+                    if (!confirm(`确定要删除ID为${studentId}的学生吗？`)) {
+                        return;
+                    }
+
+                    fetch(`{{ url_for("student.delete_student", student_id=0) }}`.replace('0', studentId), {
+                        method: 'DELETE'
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.code === 200) {
+                            alert('删除成功！');
+                            loadStudents(); // 重新加载列表
+                        } else {
+                            alert('删除失败：' + (data.msg || '未知错误'));
+                        }
+                    })
+                    .catch(error => {
+                        alert('删除学生失败：' + error.message);
+                    });
+                });
+            });
+        }
+
+        // 6. 绑定弹窗关闭事件
+        function bindModalClose() {
+            const modal = document.getElementById('editModal');
+            const closeBtn = document.querySelector('.close');
+
+            // 点击关闭按钮
+            closeBtn.addEventListener('click', function() {
+                modal.style.display = 'none';
+                currentEditId = null;
+            });
+
+            // 点击弹窗外区域关闭
+            window.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    modal.style.display = 'none';
+                    currentEditId = null;
+                }
+            });
+        }
+    </script>
+{% endblock %}

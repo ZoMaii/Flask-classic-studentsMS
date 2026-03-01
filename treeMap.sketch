@@ -16,5 +16,16 @@ student_management_system/  # 项目根目录
     ├── api/                # API接口（蓝图）
     │   └── __init__.py
     │   └── student.py
+    ├── static/             # 静态资源文件夹
+    │   └── css
+    │       └── style.css
+    │
+    ├── templates/          # 模板文件夹
+    │   ├── Jinja           # 模板拼凑文件夹
+    │   │    └── base.html
+    │   │    └── index.html
+    │   └── Node            # 独立文件
+    │       └── index.html
+    │
     └── utils/              # 工具函数（可选）
         └── __init__.py

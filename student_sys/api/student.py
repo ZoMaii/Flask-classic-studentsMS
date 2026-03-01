@@ -2,12 +2,12 @@ from flask import Blueprint, request, jsonify
 from student_sys.models.student import Student
 from student_sys.extensions import db
 
-# 创建蓝图
+# 创建蓝图（指定url_prefix，后续url_for用"student.函数名"）
 student_bp = Blueprint('student', __name__, url_prefix='/api/students')
 
 
-# 1. 获取所有学生
-@student_bp.route('', methods=['GET'])
+# 1. 获取所有学生（endpoint：student.get_all_students）
+@student_bp.route('', methods=['GET'], endpoint='get_all_students')
 def get_all_students():
     students = Student.query.all()
     return jsonify({
@@ -17,8 +17,8 @@ def get_all_students():
     })
 
 
-# 2. 获取单个学生
-@student_bp.route('/<int:student_id>', methods=['GET'])
+# 2. 获取单个学生（endpoint：student.get_student）
+@student_bp.route('/<int:student_id>', methods=['GET'], endpoint='get_student')
 def get_student(student_id):
     student = Student.query.get_or_404(student_id)
     return jsonify({
@@ -28,8 +28,8 @@ def get_student(student_id):
     })
 
 
-# 3. 添加学生
-@student_bp.route('', methods=['POST'])
+# 3. 添加学生（复用get_all_students的endpoint，因为URL相同）
+@student_bp.route('', methods=['POST'], endpoint='add_student')
 def add_student():
     data = request.get_json()
     # 简单参数校验
@@ -53,8 +53,8 @@ def add_student():
     }), 201
 
 
-# 4. 修改学生
-@student_bp.route('/<int:student_id>', methods=['PUT'])
+# 4. 修改学生（endpoint：student.update_student）
+@student_bp.route('/<int:student_id>', methods=['PUT'], endpoint='update_student')
 def update_student(student_id):
     student = Student.query.get_or_404(student_id)
     data = request.get_json()
@@ -77,8 +77,8 @@ def update_student(student_id):
     })
 
 
-# 5. 删除学生
-@student_bp.route('/<int:student_id>', methods=['DELETE'])
+# 5. 删除学生（endpoint：student.delete_student）
+@student_bp.route('/<int:student_id>', methods=['DELETE'], endpoint='delete_student')
 def delete_student(student_id):
     student = Student.query.get_or_404(student_id)
     db.session.delete(student)
